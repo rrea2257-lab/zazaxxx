@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Dungeon: Hardcore Mode</title>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #1a0f2e;
+            --text-gold: #ffd700;
+            --ui-bg: #2c1b47;
+            --wall-color: #3a2e3f;
+            --ground-color: #1e1333;
+            --player-glow: #00ff99;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-gold);
+            font-family: 'Sarabun', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+        h1, h2, .fantasy-font { font-family: 'MedievalSharp', cursive; text-shadow: 2px 2px 4px #000; }
+
+        #game-wrapper { position: relative; display: flex; flex-direction: column; align-items: center; }
+
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 255, 153, 0.2);
+            border: 5px solid var(--wall-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        canvas { background-color: var(--ground-color); display: block; }
+
+        #ui-bar {
+            display: flex; justify-content: space-between; width: 100%; max-width: 600px;
+            margin-bottom: 10px; padding: 10px 20px; background: var(--ui-bg);
+            border-radius: 10px; border: 2px solid var(--text-gold); box-sizing: border-box; font-weight: bold;
+        }
+        
+        .overlay-screen {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(26, 15, 46, 0.95);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; z-index: 100;
+        }
+
+        #start-screen { background: linear-gradient(135deg, #2c1b47 0%, #000000 100%); }
+        #start-screen h1 { font-size: 3em; margin-bottom: 0.2em; color: var(--text-gold); }
+        
+        .btn-fantasy {
+            background: linear-gradient(to bottom, #d4af37, #a8862d);
+            border: 3px solid #5c4516; color: #3a2e3f; padding: 15px 40px;
+            font-size: 24px; font-family: 'MedievalSharp', cursive; font-weight: bold;
+            cursor: pointer; border-radius: 8px; box-shadow: 0 4px #5c4516; transition: all 0.1s;
+        }
+        .btn-fantasy:active { box-shadow: 0 0 #5c4516; transform: translateY(4px); }
+        .btn-small { padding: 8px 20px; font-size: 18px; }
+
+        #quiz-modal {
+            display: none; position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); background: var(--ui-bg); color: white;
+            padding: 25px; border-radius: 15px; width: 320px; text-align: center;
+            box-shadow: 0 0 25px #000; border: 4px solid var(--text-gold); z-index: 50;
+        }
+        input[type="text"] {
+            padding: 10px; font-size: 16px; width: 80%; margin: 15px 0;
+            border: 2px solid var(--text-gold); border-radius: 5px;
+            background: #1a0f2e; color: white; text-align: center;
+        }
+        .error-msg { color: #ff4444; font-weight: bold; display: none; margin-top: 10px;}
+        #end-screen { display: none; }
+
+        /* Controls */
+        #controls-container {
+            margin-top: 20px; display: grid; grid-template-columns: 60px 60px 60px;
+            grid-template-rows: 60px 60px; gap: 10px;
+        }
+        @media (max-width: 768px) {
+            canvas { width: 100%; height: auto; }
+        }
+        .control-btn {
+            width: 60px; height: 60px; background: var(--ui-bg);
+            border: 2px solid var(--text-gold); border-radius: 10px; color: var(--text-gold);
+            font-size: 24px; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; box-shadow: 0 4px #1a0f2e;
+        }
+        .control-btn:active { box-shadow: 0 0; transform: translateY(4px); background: var(--text-gold); color: var(--ui-bg); }
+        #btn-up { grid-column: 2; grid-row: 1; }
+        #btn-left { grid-column: 1; grid-row: 2; }
+        #btn-down { grid-column: 2; grid-row: 2; }
+        #btn-right { grid-column: 3; grid-row: 2; }
+        
+        #sound-toggle {
+            position: absolute; top: 10px; right: 10px; cursor: pointer; font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sound-toggle" onclick="toggleMute()">🔊</div>
+
+    <div id="start-screen" class="overlay-screen">
+        <h1>Math Dungeon</h1>
+        <p class="fantasy-font">10 Level Challenge</p>
+        <button class="btn-fantasy" onclick="startGame()">🔊 เริ่มลุย 10 ด่าน!</button>
+        <p style="font-size: 0.8em; margin-top: 20px; color: #ff4444;">(ระวัง: ตอบผิด = เริ่มใหม่ทั้งหมด!)</p>
+    </div>
+
+    <div id="ui-bar">
+        <div class="ui-item">ด่านที่: <span id="level-display">1</span>/10</div>
+        <div class="ui-item">เวลา: <span id="timer-display">60</span> วิ</div>
+        <div class="ui-item">ภารกิจ: <span id="status-display">หากุญแจเวทมนตร์!</span></div>
+    </div>
+
+    <div id="game-wrapper">
+        <div id="game-container">
+            <canvas id="gameCanvas" width="600" height="400"></canvas>
+
+            <div id="quiz-modal">
+                <h2>🔒 ประตูสมการสุ่ม!</h2>
+                <p id="question-text">คำถาม...</p>
+                <input type="text" id="answer-input" placeholder="ใส่ค่าตัวแปร..." autocomplete="off">
+                <button class="btn-fantasy btn-small" onclick="checkAnswer()">ร่ายคาถา</button>
+                <p class="error-msg" id="error-msg"></p>
+            </div>
+
+            <div id="end-screen" class="overlay-screen">
+                <h1 id="end-title">Game Over</h1>
+                <p id="end-score" class="fantasy-font"></p>
+                <button class="btn-fantasy" onclick="location.reload()">เล่นใหม่อีกครั้ง</button>
+            </div>
+        </div>
+
+        <div id="controls-container">
+            <div class="control-btn" id="btn-up" ontouchstart="handleMove(0, -1); event.preventDefault();" onmousedown="handleMove(0, -1)">⬆️</div>
+            <div class="control-btn" id="btn-left" ontouchstart="handleMove(-1, 0); event.preventDefault();" onmousedown="handleMove(-1, 0)">⬅️</div>
+            <div class="control-btn" id="btn-down" ontouchstart="handleMove(0, 1); event.preventDefault();" onmousedown="handleMove(0, 1)">⬇️</div>
+            <div class="control-btn" id="btn-right" ontouchstart="handleMove(1, 0); event.preventDefault();" onmousedown="handleMove(1, 0)">➡️</div>
+        </div>
+    </div>
+
+    <script>
+        // --- 🎵 SYSTEM SOUND SYNTHESIZER ---
+        const SoundSys = {
+            ctx: null, isMuted: false,
+            init: function() {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+            },
+            playTone: function(freq, type, duration, vol = 0.1) {
+                if (this.isMuted || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(this.ctx.currentTime + duration);
+            },
+            playStep: function() { this.playTone(100, 'triangle', 0.05, 0.05); },
+            playKey: function() {
+                if (this.isMuted || !this.ctx) return;
+                const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(1500, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.3);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.3);
+            },
+            playError: function() {
+                this.playTone(150, 'sawtooth', 0.5, 0.2);
+                setTimeout(() => this.playTone(100, 'sawtooth', 0.5, 0.2), 100);
+            },
+            playSuccess: function() {
+                let now = this.ctx.currentTime;
+                this.playNote(523.25, now); this.playNote(659.25, now + 0.1); this.playNote(783.99, now + 0.2);
+            },
+            playWin: function() {
+                let now = this.ctx.currentTime;
+                [523, 659, 783, 1046, 783, 1046].forEach((f, i) => { this.playNote(f, now + i*0.15, 0.3); });
+            },
+            playNote: function(freq, time, dur=0.1) {
+                if (this.isMuted) return;
+                const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+                osc.type = 'square'; osc.frequency.setValueAtTime(freq, time);
+                gain.gain.setValueAtTime(0.1, time); gain.gain.exponentialRampToValueAtTime(0.01, time + dur);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(time); osc.stop(time + dur);
+            },
+            playBGM: function() {
+                if (this.isMuted || !this.ctx) return;
+                const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+                osc.type = 'sine'; osc.frequency.setValueAtTime(50, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.02, this.ctx.currentTime);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start();
+            }
+        };
+
+        function toggleMute() {
+            SoundSys.isMuted = !SoundSys.isMuted;
+            document.getElementById('sound-toggle').innerText = SoundSys.isMuted ? "🔇" : "🔊";
+        }
+
+        // --- GAME LOGIC ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const TILE_SIZE = 40;
+        let timeLeft = 60;
+        let gameActive = false;
+        let timerInterval;
+        let currentLevel = 0;
+        let currentQuestion = null;
+
+        const level1Map = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+            [1,0,1,1,0,1,0,1,1,1,1,1,1,0,1],
+            [1,0,1,0,0,0,0,0,0,0,0,0,1,0,1],
+            [1,0,1,0,1,1,1,1,0,1,1,0,1,0,1],
+            [1,0,0,0,1,0,0,0,0,0,1,0,0,0,1],
+            [1,0,1,1,1,0,1,1,1,0,1,1,1,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,0,1,1,1,1,1,0,1,1,1,1,1,0,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ];
+        
+        const level2Map = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,0,0,1,0,0,0,0,0,1,0,0,0,0,1],
+            [1,0,1,1,0,1,1,1,0,1,0,1,1,0,1],
+            [1,0,0,0,0,1,0,0,0,0,0,0,1,0,1],
+            [1,1,1,1,0,1,1,1,1,1,1,0,1,0,1],
+            [1,0,0,0,0,0,0,0,0,0,1,0,0,0,1],
+            [1,0,1,1,1,1,1,1,1,0,1,1,1,0,1],
+            [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,0,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ];
+
+        // --- 🧠 ระบบสุ่มโจทย์สมการ ---
+        function generateEquation() {
+            // สุ่มตัวแปร
+            const vars = ['x', 'y', 'a', 'b', 'n'];
+            const v = vars[Math.floor(Math.random() * vars.length)];
+            
+            // สุ่มคำตอบ (ให้เป็นจำนวนเต็มเสมอ 1-20)
+            const ans = Math.floor(Math.random() * 20) + 1;
+            
+            // สุ่มประเภทสมการ (0-3)
+            const type = Math.floor(Math.random() * 4);
+            
+            let qText = "";
+            let aVal = 0, bVal = 0, cVal = 0;
+
+            if (type === 0) { 
+                // รูปแบบ: ax = b
+                aVal = Math.floor(Math.random() * 9) + 2; // 2-10
+                bVal = aVal * ans;
+                qText = `${aVal}${v} = ${bVal}`;
+            } else if (type === 1) { 
+                // รูปแบบ: ax + b = c
+                aVal = Math.floor(Math.random() * 5) + 2; 
+                bVal = Math.floor(Math.random() * 20) + 1;
+                cVal = (aVal * ans) + bVal;
+                qText = `${aVal}${v} + ${bVal} = ${cVal}`;
+            } else if (type === 2) { 
+                // รูปแบบ: ax - b = c
+                aVal = Math.floor(Math.random() * 5) + 2;
+                bVal = Math.floor(Math.random() * 20) + 1;
+                cVal = (aVal * ans) - bVal;
+                qText = `${aVal}${v} - ${bVal} = ${cVal}`;
+            } else { 
+                // รูปแบบ: a(v + b) = c
+                aVal = Math.floor(Math.random() * 4) + 2; // 2-5
+                bVal = Math.floor(Math.random() * 9) + 1; // 1-9
+                cVal = aVal * (ans + bVal);
+                qText = `${aVal}(${v} + ${bVal}) = ${cVal}`;
+            }
+
+            return { q: `จงหาค่า ${v}: ${qText}`, a: ans.toString() };
+        }
+
+        let player = { x: 1, y: 1, color: '#00ff99' }; 
+        let key = { x: 13, y: 1, collected: false };
+        let door = { x: 13, y: 8, locked: true };
+        let walls = [];
+        
+        function startGame() {
+            SoundSys.init(); SoundSys.playBGM(); SoundSys.playSuccess();
+            document.getElementById('start-screen').style.display = 'none';
+            gameActive = true;
+            initLevel(0);
+            startTimer();
+            draw();
+        }
+
+        function initLevel(levelIndex) {
+            currentLevel = levelIndex;
+            // สลับแผนที่ไปเรื่อยๆ
+            let mapData = (levelIndex % 2 === 0) ? level1Map : level2Map;
+            
+            walls = [];
+            for(let r=0; r<mapData.length; r++) {
+                for(let c=0; c<mapData[0].length; c++) {
+                    if(mapData[r][c] === 1) walls.push({x: c, y: r});
+                }
+            }
+            player.x = 1; player.y = 1;
+            key.collected = false;
+            door.locked = true;
+            
+            // --- รีเซ็ตเวลาเป็น 60 วินาทีทุกด่าน ---
+            timeLeft = 60; 
+            document.getElementById('timer-display').innerText = timeLeft;
+
+            if(levelIndex % 2 === 0) {
+                key.x = 13; key.y = 5; door.x = 13; door.y = 8;
+            } else {
+                key.x = 7; key.y = 3; door.x = 1; door.y = 7;
+            }
+            document.getElementById('level-display').innerText = currentLevel + 1;
+            document.getElementById('status-display').innerText = "หากุญแจเวทมนตร์!";
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if(!gameActive) return;
+                timeLeft--;
+                document.getElementById('timer-display').innerText = timeLeft;
+                if(timeLeft <= 0) {
+                    gameOver(false, "เวลาหมดแล้ว!"); // ส่งสาเหตุว่าเวลาหมด
+                }
+            }, 1000);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Walls
+            ctx.fillStyle = '#3a2e3f'; ctx.shadowBlur = 0;
+            walls.forEach(w => {
+                ctx.fillRect(w.x * TILE_SIZE, w.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                ctx.strokeStyle = '#2c1b47'; ctx.lineWidth = 2;
+                ctx.strokeRect(w.x * TILE_SIZE, w.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+            });
+            // Door
+            ctx.shadowBlur = 10; ctx.shadowColor = door.locked ? '#ff4444' : '#00ff99';
+            ctx.fillStyle = door.locked ? '#8b0000' : '#2ecc71';
+            ctx.fillRect(door.x * TILE_SIZE, door.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = 'white'; ctx.font = '24px MedievalSharp'; ctx.textAlign = 'center';
+            ctx.fillText(door.locked ? "🔒" : "🚪", door.x * TILE_SIZE + 20, door.y * TILE_SIZE + 30);
+            // Key
+            if(!key.collected) {
+                ctx.shadowBlur = 15; ctx.shadowColor = '#ffd700'; ctx.fillStyle = '#ffd700';
+                ctx.fillText("🔑", key.x * TILE_SIZE + 20, key.y * TILE_SIZE + 30);
+            }
+            // Player
+            ctx.shadowBlur = 20; ctx.shadowColor = player.color; ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.arc(player.x * TILE_SIZE + 20, player.y * TILE_SIZE + 20, 16, 0, Math.PI*2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        function handleMove(dx, dy) {
+            if(!gameActive) return;
+            let nextX = player.x + dx;
+            let nextY = player.y + dy;
+            let hitWall = walls.some(w => w.x === nextX && w.y === nextY);
+            if(!hitWall) {
+                player.x = nextX; player.y = nextY;
+                SoundSys.playStep();
+            }
+            checkEvents(); draw();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.code) > -1) e.preventDefault();
+            if(e.key === 'ArrowUp' || e.key === 'w') handleMove(0, -1);
+            if(e.key === 'ArrowDown' || e.key === 's') handleMove(0, 1);
+            if(e.key === 'ArrowLeft' || e.key === 'a') handleMove(-1, 0);
+            if(e.key === 'ArrowRight' || e.key === 'd') handleMove(1, 0);
+            if(e.key === 'Enter' && document.getElementById('quiz-modal').style.display === 'block') {
+                checkAnswer();
+            }
+        });
+
+        function checkEvents() {
+            if(player.x === key.x && player.y === key.y && !key.collected) {
+                key.collected = true;
+                SoundSys.playKey();
+                document.getElementById('status-display').innerText = "ไปที่ประตูรูน!";
+                document.getElementById('status-display').style.color = '#ffd700';
+            }
+            if(player.x === door.x && player.y === door.y) {
+                if(key.collected && door.locked) {
+                    showQuiz();
+                } else if (!key.collected) {
+                    document.getElementById('status-display').innerText = "ต้องหากุญแจก่อน!";
+                    document.getElementById('status-display').style.color = '#ff4444';
+                }
+            }
+        }
+
+        function showQuiz() {
+            gameActive = false;
+            // --- สุ่มโจทย์ใหม่ตรงนี้ ---
+            currentQuestion = generateEquation();
+            
+            document.getElementById('question-text').innerText = currentQuestion.q;
+            document.getElementById('answer-input').value = "";
+            document.getElementById('error-msg').style.display = "none";
+            document.getElementById('quiz-modal').style.display = "block";
+            document.getElementById('answer-input').focus();
+        }
+
+        function checkAnswer() {
+            const input = document.getElementById('answer-input');
+            const err = document.getElementById('error-msg');
+            
+            if(input.value.trim() === currentQuestion.a) {
+                SoundSys.playSuccess();
+                document.getElementById('quiz-modal').style.display = "none";
+                nextLevel();
+            } else {
+                // --- จุดแก้ไข: ตอบผิด = จบเกมทันที ---
+                SoundSys.playError();
+                document.getElementById('quiz-modal').style.display = "none"; // ปิดหน้าต่างคำถาม
+                gameOver(false, "ตอบผิด! ต้องเริ่มใหม่ทั้งหมด"); // เรียกจบเกม
+            }
+        }
+
+        function nextLevel() {
+            // เช็คว่าครบ 10 ด่านหรือยัง (0-9)
+            if(currentLevel + 1 >= 10) { 
+                gameOver(true);
+            } else {
+                currentLevel++;
+                initLevel(currentLevel);
+                gameActive = true;
+                draw();
+            }
+        }
+
+        function gameOver(win, reason) {
+            gameActive = false;
+            clearInterval(timerInterval);
+            const screen = document.getElementById('end-screen');
+            const title = document.getElementById('end-title');
+            const score = document.getElementById('end-score');
+            screen.style.display = "flex";
+            if(win) {
+                SoundSys.playWin();
+                title.innerText = "10 ด่านสำเร็จ!"; title.style.color = "#ffd700";
+                score.innerText = "คุณคือเทพเจ้าแห่งสมการ!";
+            } else {
+                SoundSys.playError();
+                title.innerText = "Game Over!"; title.style.color = "#ff4444";
+                // แสดงสาเหตุที่แพ้ (เวลาหมด หรือ ตอบผิด)
+                score.innerText = reason ? reason : "พ่ายแพ้ในดันเจี้ยน!";
+            }
+        }
+        
+        draw();
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
